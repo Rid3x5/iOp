@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de Horarios · ITD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F1EA;
+    --paper:#FFFFFF;
+    --ink:#1C2B24;
+    --ink-soft:#5B6961;
+    --primary:#1F5C4B;
+    --primary-dark:#123128;
+    --primary-light:#2F7A64;
+    --accent:#DDA02E;
+    --accent-soft:#F4E3B8;
+    --line:#DEDACB;
+    --danger:#B3432B;
+    --danger-soft:#F3DCD3;
+    --radius:12px;
+    --radius-sm:8px;
+    --shadow:0 2px 10px rgba(18,49,40,0.08);
+    --shadow-lg:0 12px 30px rgba(18,49,40,0.16);
+  }
+ 
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+ 
+  /* ---------- Header ---------- */
+  .topbar{
+    background:
+      radial-gradient(circle, rgba(255,255,255,0.09) 1px, transparent 1px),
+      linear-gradient(120deg, var(--primary-dark), var(--primary) 130%);
+    background-size: 16px 16px, 100% 100%;
+    color:#fff;
+    padding:22px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .topbar .eyebrow{
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    font-size:11px;
+    color:var(--accent-soft);
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  .topbar h1{font-size:22px;font-weight:600;}
+  .topbar .sub{font-size:13px;color:rgba(255,255,255,0.75);margin-top:2px;}
+  .topbar .stat{
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.18);
+    border-radius:999px;
+    padding:8px 16px;
+    font-size:13px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+ 
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:20px;
+    padding:20px;
+    align-items:start;
+    max-width:1400px;
+    margin:0 auto;
+  }
+  @media (max-width: 880px){
+    .layout{grid-template-columns:1fr;}
+  }
+ 
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:18px;
+  }
+  .card + .card{margin-top:16px;}
+  .card h2{font-size:15px;font-weight:600;color:var(--primary-dark);}
+ 
+  /* ---------- Form ---------- */
+  .field{margin-top:12px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  .field input[type="text"], .field input[type="time"]{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    font-size:14px;
+    font-family:'IBM Plex Mono',monospace;
+    background:#FCFBF8;
+    color:var(--ink);
+  }
+  .field input[type="text"]{font-family:'Inter',sans-serif;}
+  .field input:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+    border-color:var(--accent);
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .days-picker{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:4px;
+  }
+  .day-chip{
+    position:relative;
+  }
+  .day-chip input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer;margin:0;}
+  .day-chip span{
+    display:block;
+    padding:7px 10px;
+    border-radius:var(--radius-sm);
+    border:1px solid var(--line);
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    background:#FCFBF8;
+    transition:background .12s, color .12s, border-color .12s;
+  }
+  .day-chip input:checked + span{
+    background:var(--primary);
+    border-color:var(--primary);
+    color:#fff;
+  }
+  .day-chip input:focus-visible + span{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+ 
+  .btn-primary{
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    border-radius:var(--radius-sm);
+    padding:11px 16px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .12s;
+  }
+  .btn-primary:hover{background:var(--primary-light);}
+  .btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .btn-block{width:100%;margin-top:14px;}
+  .btn-secondary{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    border-radius:var(--radius-sm);
+    padding:9px 14px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-secondary:hover{border-color:var(--danger);color:var(--danger);}
+  .btn-text{
+    background:none;
+    border:none;
+    color:var(--danger);
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    padding:4px 6px;
+  }
+  .btn-text:hover{text-decoration:underline;}
+  .error-msg{
+    color:var(--danger);
+    background:var(--danger-soft);
+    border-radius:var(--radius-sm);
+    padding:8px 10px;
+    font-size:12.5px;
+    margin-top:10px;
+    display:none;
+  }
+  .error-msg.show{display:block;}
+ 
+  /* ---------- Entries list ---------- */
+  .list-card-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .header-actions{display:flex;align-items:center;gap:2px;flex-wrap:wrap;}
+  .btn-text-neutral{color:var(--primary);}
+  .btn-text-neutral:hover{color:var(--primary-dark);}
+ 
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(18,49,40,0.55);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    padding:16px;
+  }
+  .modal-box{
+    background:var(--paper);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow-lg);
+    padding:20px;
+    width:100%;
+    max-width:440px;
+  }
+  .modal-box h3{font-size:16px;color:var(--primary-dark);margin-bottom:8px;}
+  .modal-desc{font-size:12.5px;color:var(--ink-soft);margin:0 0 12px;line-height:1.45;}
+  .backup-textarea{
+    width:100%;
+    min-height:130px;
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    padding:10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    resize:vertical;
+    background:#FCFBF8;
+    color:var(--ink);
+  }
+  .backup-textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    margin-top:14px;
+  }
+  .entries-list{margin-top:12px;max-height:340px;overflow-y:auto;padding-right:2px;}
+  .materia-group{
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    margin-bottom:10px;
+    overflow:hidden;
+  }
+  .materia-group-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:#FAF8F2;
+    padding:8px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  .materia-group-head .swatch{
+    width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:7px;flex-shrink:0;
+  }
+  .materia-group-head .name{font-size:13.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;}
+  .materia-group-head .count{
+    font-size:11px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;
+  }
+  .opcion-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:7px 10px;
+    font-size:12.5px;
+    border-bottom:1px solid #F0EEE4;
+  }
+  .opcion-row:last-child{border-bottom:none;}
+  .opcion-row .info{color:var(--ink-soft);}
+  .opcion-row .info b{color:var(--ink);font-weight:600;}
+  .opcion-row .del{
+    background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;
+  }
+  .opcion-row .del:hover{color:var(--danger);}
+  .empty-list{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:13px;
+    padding:20px 10px;
+  }
+ 
+  /* ---------- Results / main ---------- */
+  .results{min-height:400px;}
+  .empty-state{
+    background:var(--paper);
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+    padding:60px 30px;
+    text-align:center;
+    color:var(--ink-soft);
+  }
+  .empty-state svg{opacity:.5;margin-bottom:14px;}
+  .empty-state h3{color:var(--ink);font-size:17px;margin-bottom:6px;}
+  .empty-state p{font-size:13.5px;max-width:340px;margin:0 auto;}
+ 
+  .hidden{display:none !important;}
+ 
+  .results-meta{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  .results-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:10px 14px;
+    margin-bottom:12px;
+    box-shadow:var(--shadow);
+  }
+  .nav-btn{
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    border-radius:var(--radius-sm);
+    padding:8px 14px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .nav-btn:disabled{background:#CFC9B6;cursor:not-allowed;}
+  #results-counter{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--ink);
+  }
+  .caption-badges{
+    display:flex;
+    gap:8px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+  .caption-badges span{
+    background:#FAF8F2;
+    border:1px solid var(--line);
+    padding:4px 9px;
+    border-radius:999px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+ 
+  .grid-wrapper{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:14px;
+    overflow-x:auto;
+  }
+  .schedule-grid{
+    display:grid;
+    min-width:620px;
+    position:relative;
+  }
+  .day-header{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--primary-dark);
+    background:#FAF8F2;
+    border-bottom:2px solid var(--primary);
+    border-left:1px solid var(--line);
+  }
+  .day-header:first-child{border-left:none;}
+  .hour-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    display:flex;
+    align-items:flex-start;
+    justify-content:flex-end;
+    padding-right:6px;
+    padding-top:2px;
+  }
+  .grid-cell{
+    border-left:1px solid var(--line);
+    border-top:1px solid #EFEBDD;
+  }
+  .grid-cell.hour-line{border-top:1px solid var(--line);}
+  .class-block{
+    margin:1px 3px;
+    border-radius:6px;
+    padding:5px 7px;
+    color:#fff;
+    font-size:11px;
+    line-height:1.35;
+    overflow:hidden;
+    box-shadow:0 1px 3px rgba(0,0,0,0.18);
+    animation: blockIn .22s ease both;
+  }
+  .class-block .materia-name{font-weight:700;font-family:'Inter',sans-serif;display:block;font-size:11.5px;}
+  .class-block .prof-name{opacity:.92;font-family:'IBM Plex Mono',monospace;font-size:10px;display:block;margin-top:1px;}
+  .class-block .time-range{opacity:.85;font-family:'IBM Plex Mono',monospace;font-size:10px;display:block;}
+ 
+  @keyframes blockIn{
+    from{opacity:0;transform:scale(.94);}
+    to{opacity:1;transform:scale(1);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .class-block{animation:none;}
+  }
+ 
+  .legend{
+    margin-top:14px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:5px 12px 5px 8px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+  .legend-item .dot{width:8px;height:8px;border-radius:50%;}
+  .legend-item b{color:var(--ink);font-weight:600;}
+ 
+  .footer-note{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    padding:18px 10px 30px;
+  }
+</style>
+</head>
+<body>
+ 
+<div class="topbar">
+  <div>
+    <div class="eyebrow">Instituto Tecnológico de Durango</div>
+    <h1>Generador de horarios</h1>
+    <div class="sub">Agrega tus materias, profesores y horas — arma tus opciones sin cruces</div>
+  </div>
+  <div class="stat" id="header-stat">0 materias agregadas</div>
+</div>
+ 
+<div class="layout">
+ 
+  <!-- ===== SIDEBAR ===== -->
+  <aside>
+    <section class="card">
+      <h2>Agregar clase</h2>
+      <div id="entry-form">
+        <div class="field">
+          <label for="f-materia">Materia</label>
+          <input type="text" id="f-materia" placeholder="Ej. Álgebra Lineal" autocomplete="off">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="f-profesor">Profesor</label>
+            <input type="text" id="f-profesor" placeholder="Ej. Ing. Pérez" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-grupo">Grupo (opcional)</label>
+            <input type="text" id="f-grupo" placeholder="Ej. 3A" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label>Días</label>
+          <div class="days-picker" id="days-picker">
+            <label class="day-chip"><input type="checkbox" value="Lun"><span>Lun</span></label>
+            <label class="day-chip"><input type="checkbox" value="Mar"><span>Mar</span></label>
+            <label class="day-chip"><input type="checkbox" value="Mié"><span>Mié</span></label>
+            <label class="day-chip"><input type="checkbox" value="Jue"><span>Jue</span></label>
+            <label class="day-chip"><input type="checkbox" value="Vie"><span>Vie</span></label>
+            <label class="day-chip"><input type="checkbox" value="Sáb"><span>Sáb</span></label>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="f-inicio">Hora inicio</label>
+            <input type="time" id="f-inicio">
+          </div>
+          <div class="field">
+            <label for="f-fin">Hora fin</label>
+            <input type="time" id="f-fin">
+          </div>
+        </div>
+        <div class="error-msg" id="form-error"></div>
+        <button type="button" id="add-entry-btn" class="btn-primary btn-block">+ Agregar clase</button>
+      </div>
+    </section>
+ 
+    <section class="card">
+      <div class="list-card-header">
+        <h2>Materias agregadas</h2>
+        <div class="header-actions">
+          <button class="btn-text btn-text-neutral" id="export-btn">Exportar</button>
+          <button class="btn-text btn-text-neutral" id="import-btn">Importar</button>
+          <button class="btn-text" id="clear-all">Borrar todo</button>
+        </div>
+      </div>
+      <div class="entries-list" id="entries-list">
+        <div class="empty-list">Aún no agregas ninguna clase.</div>
+      </div>
+      <button class="btn-primary btn-block" id="generate-btn">Generar horarios</button>
+    </section>
+  </aside>
+ 
+  <!-- ===== RESULTS ===== -->
+  <main class="results">
+    <div class="empty-state" id="results-empty">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="4" width="18" height="17" rx="2" stroke="#5B6961" stroke-width="1.4"/>
+        <path d="M3 9H21" stroke="#5B6961" stroke-width="1.4"/>
+        <path d="M8 2.5V6" stroke="#5B6961" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M16 2.5V6" stroke="#5B6961" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <h3>Todavía no hay nada que mostrar</h3>
+      <p>Agrega tus materias con profesor, días y horario en el panel de la izquierda y presiona «Generar horarios» para ver tus combinaciones posibles.</p>
+    </div>
+ 
+    <div id="results-content" class="hidden">
+      <div class="results-meta" id="results-meta"></div>
+      <div class="results-header">
+        <button class="nav-btn" id="prev-btn">← Anterior</button>
+        <span id="results-counter" class="mono">Horario 1 de 1</span>
+        <button class="nav-btn" id="next-btn">Siguiente →</button>
+      </div>
+      <div class="caption-badges" id="caption-badges" style="margin-bottom:10px;"></div>
+      <div class="grid-wrapper">
+        <div class="schedule-grid" id="schedule-grid"></div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+ 
+    <div class="empty-state hidden" id="no-valid-state">
+      <h3>No hay ninguna combinación sin cruces</h3>
+      <p>Con las opciones que agregaste, todas las combinaciones se topan entre sí. Prueba agregando otro profesor/horario para alguna materia, o quita alguna opción.</p>
+    </div>
+  </main>
+ 
+</div>
+ 
+<div class="footer-note">Lo que agregues intenta guardarse automáticamente. Si abres este archivo fuera del chat de Claude (por ejemplo descargado en tu teléfono), usa «Exportar» de vez en cuando para no perder tu avance.</div>
+ 
+<div class="modal-overlay hidden" id="backup-modal">
+  <div class="modal-box">
+    <h3 id="backup-modal-title">Exportar</h3>
+    <p class="modal-desc" id="backup-modal-desc"></p>
+    <textarea class="backup-textarea" id="backup-textarea" spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="backup-cancel">Cerrar</button>
+      <button class="btn-primary" id="backup-action">Copiar</button>
+    </div>
+  </div>
+</div>
+ 
+<script>
+(function(){
+  "use strict";
+ 
+  const STORAGE_KEY = "itd-horarios-entries";
+  const DAYS = ["Lun","Mar","Mié","Jue","Vie","Sáb"];
+  const PALETTE = ["#1F5C4B","#2F7A64","#DDA02E","#B3432B","#4C6B8A","#7A5C8A","#8A6B2F","#3D7A6E","#A85C3D","#5C6B3D"];
+  const MAX_COMBOS = 20000;
+ 
+  /** @type {{id:string, materia:string, profesor:string, grupo:string, dias:string[], inicio:string, fin:string}[]} */
+  let entries = [];
+  let horarios = []; // array of combos (each combo = array of entries)
+  let currentIndex = 0;
+  let timeRange = { min: 7*60, max: 21*60 };
+ 
+  // ---------- storage ----------
+  // Se intenta guardar de DOS formas, para cubrir ambos casos:
+  // 1) window.storage: funciona cuando este archivo se ve dentro del chat/artefacto de Claude.
+  // 2) localStorage: funciona cuando el archivo se abre directo en el navegador (descargado en tu
+  //    teléfono/computadora), fuera de Claude. Dentro de Claude puede que no esté disponible, por
+  //    eso todo va envuelto en try/catch y nunca rompe la app si uno de los dos falla.
+  async function loadEntries(){
+    let raw = null;
+    // Primero se intenta con el guardado de Claude
+    try{
+      if(window.storage){
+        const res = await window.storage.get(STORAGE_KEY);
+        if(res && res.value) raw = res.value;
+      }
+    }catch(err){ /* aún no hay datos guardados con window.storage */ }
+ 
+    // Si no hubo nada ahí, se intenta con localStorage del navegador
+    if(raw === null){
+      try{
+        raw = localStorage.getItem(STORAGE_KEY);
+      }catch(err){ /* localStorage no disponible en este entorno */ }
+    }
+    if(!raw) return;
+ 
+    try{
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed)){
+        // formato antiguo (versión previa solo guardaba el arreglo de materias)
+        entries = parsed;
+      } else if(parsed && typeof parsed === "object"){
+        if(Array.isArray(parsed.entries)) entries = parsed.entries;
+        if(typeof parsed.currentIndex === "number") currentIndex = parsed.currentIndex;
+      }
+    }catch(err){ /* datos guardados corruptos, se ignoran */ }
+  }
+ 
+  async function saveEntries(){
+    // Guarda las materias Y el horario que se estaba viendo, para que al volver
+    // a abrir la página no solo estén las materias sino los horarios ya armados.
+    const json = JSON.stringify({ entries, currentIndex });
+    try{
+      if(window.storage) await window.storage.set(STORAGE_KEY, json);
+    }catch(err){
+      console.error("No se pudo guardar con window.storage:", err);
+    }
+    try{
+      localStorage.setItem(STORAGE_KEY, json);
+    }catch(err){ /* localStorage no disponible en este entorno (normal dentro de Claude.ai) */ }
+  }
+ 
+ 
+  // ---------- helpers ----------
+  function toMinutes(hhmm){
+    const [h,m] = hhmm.split(":").map(Number);
+    return h*60+m;
+  }
+  function fromMinutes(mins){
+    const h = Math.floor(mins/60);
+    const m = mins%60;
+    return h + ":" + String(m).padStart(2,"0");
+  }
+  function hashCode(str){
+    let h = 0;
+    for(let i=0;i<str.length;i++){ h = str.charCodeAt(i) + ((h<<5)-h); h |= 0; }
+    return Math.abs(h);
+  }
+  function colorFor(materia){
+    return PALETTE[hashCode(materia) % PALETTE.length];
+  }
+  function uid(){
+    return "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+ 
+  function seSolapan(a, b){
+    const diasComunes = a.dias.some(d => b.dias.includes(d));
+    if(!diasComunes) return false;
+    const aIni = toMinutes(a.inicio), aFin = toMinutes(a.fin);
+    const bIni = toMinutes(b.inicio), bFin = toMinutes(b.fin);
+    return aIni < bFin && bIni < aFin;
+  }
+ 
+  function comboTieneConflicto(combo){
+    for(let i=0;i<combo.length;i++){
+      for(let j=i+1;j<combo.length;j++){
+        if(seSolapan(combo[i], combo[j])) return true;
+      }
+    }
+    return false;
+  }
+ 
+  function calcularHuecos(combo){
+    const porDia = {};
+    combo.forEach(entry=>{
+      entry.dias.forEach(d=>{
+        if(!porDia[d]) porDia[d]=[];
+        porDia[d].push({ini:toMinutes(entry.inicio), fin:toMinutes(entry.fin)});
+      });
+    });
+    let total = 0;
+    Object.values(porDia).forEach(lista=>{
+      lista.sort((a,b)=>a.ini-b.ini);
+      for(let i=1;i<lista.length;i++){
+        total += Math.max(0, lista[i].ini - lista[i-1].fin);
+      }
+    });
+    return { huecos: total, diasUsados: Object.keys(porDia).length };
+  }
+ 
+  // ---------- rendering: entries list ----------
+  function renderEntriesList(){
+    const container = document.getElementById("entries-list");
+    const headerStat = document.getElementById("header-stat");
+    const materiaSet = new Set(entries.map(e=>e.materia));
+    headerStat.textContent = materiaSet.size + " materia" + (materiaSet.size===1?"":"s") + " agregada" + (materiaSet.size===1?"":"s") + " · " + entries.length + " opción" + (entries.length===1?"":"es");
+ 
+    if(entries.length === 0){
+      container.innerHTML = '<div class="empty-list">Aún no agregas ninguna clase.</div>';
+      return;
+    }
+ 
+    const grupos = {};
+    entries.forEach(e=>{
+      if(!grupos[e.materia]) grupos[e.materia] = [];
+      grupos[e.materia].push(e);
+    });
+ 
+    let html = "";
+    Object.keys(grupos).forEach(materia=>{
+      const color = colorFor(materia);
+      html += '<div class="materia-group">';
+      html += '<div class="materia-group-head"><span class="name"><span class="swatch" style="background:'+color+'"></span>'+escapeHtml(materia)+'</span><span class="count">'+grupos[materia].length+' opción'+(grupos[materia].length===1?"":"es")+'</span></div>';
+      grupos[materia].forEach(e=>{
+        const grupoTxt = e.grupo ? (" · Gpo. " + escapeHtml(e.grupo)) : "";
+        html += '<div class="opcion-row"><span class="info"><b>'+escapeHtml(e.profesor)+'</b>'+grupoTxt+' · '+e.dias.join(", ")+' · '+e.inicio+'–'+e.fin+'</span><button class="del" data-id="'+e.id+'" aria-label="Eliminar clase">×</button></div>';
+      });
+      html += '</div>';
+    });
+    container.innerHTML = html;
+ 
+    container.querySelectorAll(".del").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        entries = entries.filter(e=>e.id !== btn.getAttribute("data-id"));
+        saveEntries();
+        renderEntriesList();
+        resetResults();
+      });
+    });
+  }
+ 
+  function escapeHtml(str){
+    const d = document.createElement("div");
+    d.textContent = str;
+    return d.innerHTML;
+  }
+ 
+  function resetResults(){
+    horarios = [];
+    currentIndex = 0;
+    document.getElementById("results-content").classList.add("hidden");
+    document.getElementById("no-valid-state").classList.add("hidden");
+    document.getElementById("results-empty").classList.remove("hidden");
+    saveEntries();
+  }
+ 
+  // ---------- form (plain div, no <form>/<submit> — kept simple & sandbox-safe) ----------
+  const errorBox = document.getElementById("form-error");
+  const fMateria = document.getElementById("f-materia");
+  const fProfesor = document.getElementById("f-profesor");
+  const fGrupo = document.getElementById("f-grupo");
+  const fInicio = document.getElementById("f-inicio");
+  const fFin = document.getElementById("f-fin");
+ 
+  function handleAddEntry(){
+    errorBox.classList.remove("show");
+ 
+    const materia = fMateria.value.trim();
+    const profesor = fProfesor.value.trim();
+    const grupo = fGrupo.value.trim();
+    const inicio = fInicio.value;
+    const fin = fFin.value;
+    const dias = Array.from(document.querySelectorAll('#days-picker input:checked')).map(i=>i.value);
+ 
+    if(!materia || !profesor){
+      showError("Escribe la materia y el profesor.");
+      return;
+    }
+    if(dias.length === 0){
+      showError("Selecciona al menos un día.");
+      return;
+    }
+    if(!inicio || !fin){
+      showError("Indica la hora de inicio y de fin.");
+      return;
+    }
+    if(toMinutes(inicio) >= toMinutes(fin)){
+      showError("La hora de fin debe ser después de la hora de inicio.");
+      return;
+    }
+ 
+    entries.push({ id: uid(), materia, profesor, grupo, dias, inicio, fin });
+    saveEntries();
+    renderEntriesList();
+    resetResults();
+ 
+    fMateria.value = "";
+    fProfesor.value = "";
+    fGrupo.value = "";
+    fInicio.value = "";
+    fFin.value = "";
+    document.querySelectorAll('#days-picker input:checked').forEach(i=>i.checked=false);
+    fMateria.focus();
+  }
+ 
+  function showError(msg){
+    errorBox.textContent = msg;
+    errorBox.classList.add("show");
+  }
+ 
+  document.getElementById("add-entry-btn").addEventListener("click", handleAddEntry);
+ 
+  // allow pressing Enter inside a text/time field to add the class too
+  [fMateria, fProfesor, fGrupo, fInicio, fFin].forEach(function(input){
+    input.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter"){
+        ev.preventDefault();
+        handleAddEntry();
+      }
+    });
+  });
+ 
+  document.getElementById("clear-all").addEventListener("click", function(){
+    if(entries.length === 0) return;
+    if(confirm("¿Borrar todas las materias agregadas? Esta acción no se puede deshacer.")){
+      entries = [];
+      saveEntries();
+      renderEntriesList();
+      resetResults();
+    }
+  });
+ 
+  // ---------- manual backup (export / import) ----------
+  // Respaldo manual en caso de que el autoguardado no esté disponible
+  // (por ejemplo, si el archivo se abre fuera del visor de Claude).
+  let backupMode = "export";
+  const backupModal = document.getElementById("backup-modal");
+  const backupTitle = document.getElementById("backup-modal-title");
+  const backupDesc = document.getElementById("backup-modal-desc");
+  const backupTextarea = document.getElementById("backup-textarea");
+  const backupAction = document.getElementById("backup-action");
+ 
+  document.getElementById("export-btn").addEventListener("click", function(){
+    if(entries.length === 0){
+      alert("Todavía no has agregado ninguna clase.");
+      return;
+    }
+    backupMode = "export";
+    backupTitle.textContent = "Exportar tus materias";
+    backupDesc.textContent = "Copia este texto y guárdalo (por ejemplo en Notas). Podrás pegarlo luego con «Importar» para recuperar todo.";
+    backupTextarea.value = JSON.stringify(entries);
+    backupTextarea.readOnly = true;
+    backupAction.textContent = "Copiar";
+    backupModal.classList.remove("hidden");
+    backupTextarea.focus();
+    backupTextarea.select();
+  });
+ 
+  document.getElementById("import-btn").addEventListener("click", function(){
+    backupMode = "import";
+    backupTitle.textContent = "Importar materias";
+    backupDesc.textContent = "Pega aquí el texto que copiaste antes con «Exportar» y presiona Cargar. Esto reemplazará lo que tengas agregado ahora mismo.";
+    backupTextarea.value = "";
+    backupTextarea.readOnly = false;
+    backupAction.textContent = "Cargar";
+    backupModal.classList.remove("hidden");
+    backupTextarea.focus();
+  });
+ 
+  document.getElementById("backup-cancel").addEventListener("click", function(){
+    backupModal.classList.add("hidden");
+  });
+ 
+  backupAction.addEventListener("click", async function(){
+    if(backupMode === "export"){
+      try{
+        await navigator.clipboard.writeText(backupTextarea.value);
+        backupAction.textContent = "Copiado ✓";
+        setTimeout(()=>{ backupAction.textContent = "Copiar"; }, 1500);
+      }catch(err){
+        backupTextarea.focus();
+        backupTextarea.select();
+      }
+    } else {
+      try{
+        const parsed = JSON.parse(backupTextarea.value);
+        if(!Array.isArray(parsed)) throw new Error("formato inválido");
+        entries = parsed;
+        currentIndex = 0;
+        renderEntriesList();
+        if(entries.length > 0){ generarHorarios(); } else { resetResults(); }
+        backupModal.classList.add("hidden");
+      }catch(err){
+        alert("No se pudo leer el texto. Asegúrate de pegar exactamente lo que copiaste con «Exportar».");
+      }
+    }
+  });
+ 
+  // ---------- generation ----------
+  function generarHorarios(){
+    const materiasMap = {};
+    entries.forEach(e=>{
+      if(!materiasMap[e.materia]) materiasMap[e.materia] = [];
+      materiasMap[e.materia].push(e);
+    });
+ 
+    // global time range for consistent grid across all results
+    let minStart = Infinity, maxEnd = -Infinity;
+    entries.forEach(e=>{
+      minStart = Math.min(minStart, toMinutes(e.inicio));
+      maxEnd = Math.max(maxEnd, toMinutes(e.fin));
+    });
+    timeRange.min = Math.floor(minStart/60)*60;
+    timeRange.max = Math.ceil(maxEnd/60)*60;
+ 
+    // cartesian product
+    const keys = Object.keys(materiasMap);
+    let combos = [[]];
+    let truncated = false;
+    for(const key of keys){
+      const opciones = materiasMap[key];
+      const next = [];
+      outer:
+      for(const combo of combos){
+        for(const opcion of opciones){
+          next.push(combo.concat([opcion]));
+          if(next.length >= MAX_COMBOS){ truncated = true; break outer; }
+        }
+      }
+      combos = next;
+      if(truncated) break;
+    }
+ 
+    const totalEvaluadas = combos.length;
+    let validos = combos.filter(c => !comboTieneConflicto(c));
+ 
+    // sort: fewer gaps first, then fewer days used
+    validos = validos.map(combo=>{
+      const stats = calcularHuecos(combo);
+      return { combo, huecos: stats.huecos, dias: stats.diasUsados };
+    }).sort((a,b)=> a.huecos - b.huecos || a.dias - b.dias).map(x=>x.combo);
+ 
+    horarios = validos;
+    // si el índice guardado ya no es válido (p. ej. cambiaron las materias), se reinicia
+    if(currentIndex < 0 || currentIndex >= horarios.length) currentIndex = 0;
+ 
+    const metaEl = document.getElementById("results-meta");
+    let metaTxt = "Se encontraron " + horarios.length + " horario" + (horarios.length===1?"":"s") + " sin cruces (de " + totalEvaluadas + " combinación" + (totalEvaluadas===1?"":"es") + " evaluada" + (totalEvaluadas===1?"":"s") + ").";
+    if(truncated) metaTxt += " ⚠ Hay demasiadas combinaciones posibles — se evaluó solo una parte. Reduce opciones para ver el total exacto.";
+    metaEl.textContent = metaTxt;
+ 
+    document.getElementById("results-empty").classList.add("hidden");
+ 
+    if(horarios.length === 0){
+      document.getElementById("results-content").classList.add("hidden");
+      document.getElementById("no-valid-state").classList.remove("hidden");
+      saveEntries();
+      return;
+    }
+    document.getElementById("no-valid-state").classList.add("hidden");
+    document.getElementById("results-content").classList.remove("hidden");
+    renderCurrentHorario();
+    saveEntries();
+  }
+ 
+  document.getElementById("generate-btn").addEventListener("click", function(){
+    if(entries.length === 0){
+      alert("Primero agrega al menos una clase.");
+      return;
+    }
+    currentIndex = 0; // al generar manualmente siempre se arranca desde el primero
+    generarHorarios();
+  });
+ 
+  document.getElementById("prev-btn").addEventListener("click", function(){
+    if(currentIndex > 0){ currentIndex--; renderCurrentHorario(); saveEntries(); }
+  });
+  document.getElementById("next-btn").addEventListener("click", function(){
+    if(currentIndex < horarios.length-1){ currentIndex++; renderCurrentHorario(); saveEntries(); }
+  });
+ 
+  function renderCurrentHorario(){
+    const combo = horarios[currentIndex];
+    document.getElementById("results-counter").textContent = "Horario " + (currentIndex+1) + " de " + horarios.length;
+    document.getElementById("prev-btn").disabled = currentIndex === 0;
+    document.getElementById("next-btn").disabled = currentIndex === horarios.length-1;
+ 
+    const stats = calcularHuecos(combo);
+    const badges = document.getElementById("caption-badges");
+    const horasLibres = (stats.huecos/60);
+    badges.innerHTML =
+      '<span>' + stats.dias + ' día' + (stats.dias===1?"":"s") + ' de clase</span>' +
+      '<span>' + (horasLibres % 1 === 0 ? horasLibres : horasLibres.toFixed(1)) + ' h libres entre clases</span>' +
+      '<span>Ordenado: menos huecos primero</span>';
+ 
+    buildGrid(combo);
+    buildLegend(combo);
+  }
+ 
+  function buildGrid(combo){
+    const grid = document.getElementById("schedule-grid");
+    grid.innerHTML = "";
+ 
+    const slotMinutes = 30;
+    const numSlots = (timeRange.max - timeRange.min) / slotMinutes;
+    grid.style.gridTemplateColumns = "56px repeat(" + DAYS.length + ", 1fr)";
+    grid.style.gridTemplateRows = "40px repeat(" + numSlots + ", 24px)";
+ 
+    // corner
+    const corner = document.createElement("div");
+    corner.className = "day-header";
+    corner.style.gridColumn = "1"; corner.style.gridRow = "1";
+    corner.style.borderBottom = "2px solid var(--primary)";
+    grid.appendChild(corner);
+ 
+    // day headers
+    DAYS.forEach((d,i)=>{
+      const h = document.createElement("div");
+      h.className = "day-header";
+      h.textContent = d;
+      h.style.gridColumn = String(i+2);
+      h.style.gridRow = "1";
+      grid.appendChild(h);
+    });
+ 
+    // hour labels + background cells
+    for(let s=0; s<numSlots; s++){
+      const t = timeRange.min + s*slotMinutes;
+      const rowIdx = s+2;
+      const isHour = t % 60 === 0;
+ 
+      if(isHour){
+        const label = document.createElement("div");
+        label.className = "hour-label";
+        label.textContent = fromMinutes(t);
+        label.style.gridColumn = "1";
+        label.style.gridRow = rowIdx + " / " + (rowIdx+2);
+        grid.appendChild(label);
+      }
+ 
+      for(let c=0;c<DAYS.length;c++){
+        const cell = document.createElement("div");
+        cell.className = "grid-cell" + (isHour ? " hour-line" : "");
+        cell.style.gridColumn = String(c+2);
+        cell.style.gridRow = String(rowIdx);
+        grid.appendChild(cell);
+      }
+    }
+ 
+    // class blocks
+    combo.forEach(entry=>{
+      const color = colorFor(entry.materia);
+      entry.dias.forEach(dia=>{
+        const dayIdx = DAYS.indexOf(dia);
+        if(dayIdx === -1) return;
+        const rowStart = (toMinutes(entry.inicio) - timeRange.min)/slotMinutes + 2;
+        const rowEnd = (toMinutes(entry.fin) - timeRange.min)/slotMinutes + 2;
+ 
+        const block = document.createElement("div");
+        block.className = "class-block";
+        block.style.background = color;
+        block.style.gridColumn = String(dayIdx+2);
+        block.style.gridRow = rowStart + " / " + rowEnd;
+        block.innerHTML =
+          '<span class="materia-name">'+escapeHtml(entry.materia)+'</span>' +
+          '<span class="prof-name">'+escapeHtml(entry.profesor)+(entry.grupo?(" · "+escapeHtml(entry.grupo)):"")+'</span>' +
+          '<span class="time-range">'+entry.inicio+'–'+entry.fin+'</span>';
+        grid.appendChild(block);
+      });
+    });
+  }
+ 
+  function buildLegend(combo){
+    const legend = document.getElementById("legend");
+    legend.innerHTML = "";
+    combo.forEach(entry=>{
+      const item = document.createElement("div");
+      item.className = "legend-item";
+      item.innerHTML = '<span class="dot" style="background:'+colorFor(entry.materia)+'"></span><b>'+escapeHtml(entry.materia)+'</b> — '+escapeHtml(entry.profesor)+(entry.grupo?(" · Gpo. "+escapeHtml(entry.grupo)):"");
+      legend.appendChild(item);
+    });
+  }
+ 
+  // ---------- init ----------
+  (async function init(){
+    await loadEntries();
+    renderEntriesList();
+    // si ya había materias guardadas, se rearman los horarios solos,
+    // sin que el usuario tenga que volver a presionar "Generar horarios"
+    if(entries.length > 0){
+      generarHorarios();
+    }
+  })();
+ 
+})();
+</script>
+ 
+</body>
+</html>
